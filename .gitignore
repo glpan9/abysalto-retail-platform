@@ -1,0 +1,23 @@
+# AI assistant / tooling artifacts (kept out of the shared history)
+CLAUDE.md
+.claude/
+.cursor/
+.aider*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Local scratch
+scratchpad/
+*.local
