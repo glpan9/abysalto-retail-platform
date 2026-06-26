@@ -18,6 +18,13 @@ Thumbs.db
 .env.*
 !.env.example
 
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
+[Tt]est[Rr]esults/
+
 # Local scratch
 scratchpad/
 *.local
