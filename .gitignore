@@ -28,3 +28,6 @@ obj/
 # Local scratch
 scratchpad/
 *.local
+
+# Local working spec (our ATDD reference, deliberately not part of the submission)
+docs/cart-acceptance-spec.md
