@@ -45,6 +45,31 @@ namespace Cart.Infrastructure.Migrations
                     b.ToTable("carts", (string)null);
                 });
 
+            modelBuilder.Entity("Cart.Infrastructure.IdempotencyRecord", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ResponseBody")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ResponseStatusCode")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("idempotency_keys", (string)null);
+                });
+
             modelBuilder.Entity("Cart.Domain.ShoppingCart", b =>
                 {
                     b.OwnsMany("Cart.Domain.CartItem", "Items", b1 =>

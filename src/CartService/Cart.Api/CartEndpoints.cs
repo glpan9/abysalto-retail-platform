@@ -1,11 +1,16 @@
+using System.Text.Json;
 using Cart.Domain;
 using Cart.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cart.Api;
 
 public static class CartEndpoints
 {
+    // Web defaults (camelCase) so a cached idempotent response matches the live one.
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     public static IEndpointRouteBuilder MapCartEndpoints(this IEndpointRouteBuilder app)
     {
         var carts = app.MapGroup("/carts");
@@ -33,10 +38,36 @@ public static class CartEndpoints
         });
 
         // Add a product to a cart, merging on an existing product. 404 if the cart
-        // does not exist; 400 if the body is invalid (rejected by the filter
-        // before the cart is loaded).
-        carts.MapPost("/{id:guid}/items", async (Guid id, AddItemRequest request, CartDbContext db) =>
+        // does not exist; 400 if the body is invalid (rejected by the filter before
+        // the cart is loaded). An optional Idempotency-Key makes a retry safe: the
+        // same key with the same body replays the first response, and the same key
+        // with a different body is a 409.
+        carts.MapPost("/{id:guid}/items", async (
+            Guid id,
+            AddItemRequest request,
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+            CartDbContext db) =>
         {
+            var hasKey = !string.IsNullOrWhiteSpace(idempotencyKey);
+            if (hasKey && idempotencyKey!.Length > 255)
+            {
+                return Results.BadRequest("Idempotency-Key exceeds the maximum length of 255 characters.");
+            }
+
+            var requestHash = hasKey ? IdempotencyHash.Compute(id, request) : null;
+
+            // Replay or reject a repeated key before touching the cart.
+            if (hasKey)
+            {
+                var prior = await db.IdempotencyRecords.FindAsync(idempotencyKey);
+                if (prior is not null)
+                {
+                    return prior.RequestHash == requestHash
+                        ? Results.Text(prior.ResponseBody, "application/json", null, prior.ResponseStatusCode)
+                        : Results.Conflict();
+                }
+            }
+
             var cart = await db.Carts.FirstOrDefaultAsync(c => c.Id == id);
             if (cart is null)
             {
@@ -44,7 +75,29 @@ public static class CartEndpoints
             }
 
             cart.AddItem(request.ProductId, request.Quantity, request.UnitPrice);
-            await db.SaveChangesAsync();
+
+            if (hasKey)
+            {
+                // Persist the key and the response to replay in the same transaction
+                // as the cart change, so a retry can never apply the change twice.
+                var body = JsonSerializer.Serialize(CartResponse.From(cart), JsonOptions);
+                db.IdempotencyRecords.Add(
+                    new IdempotencyRecord(idempotencyKey!, requestHash!, StatusCodes.Status200OK, body));
+            }
+
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (hasKey && PostgresErrors.IsUniqueViolation(ex))
+            {
+                // A concurrent request with the same key committed first; replay it.
+                db.ChangeTracker.Clear();
+                var prior = await db.IdempotencyRecords.FindAsync(idempotencyKey);
+                return prior is not null && prior.RequestHash == requestHash
+                    ? Results.Text(prior.ResponseBody, "application/json", null, prior.ResponseStatusCode)
+                    : Results.Conflict();
+            }
 
             return Results.Ok(CartResponse.From(cart));
         })

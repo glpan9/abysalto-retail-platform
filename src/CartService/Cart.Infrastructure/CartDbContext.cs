@@ -10,6 +10,7 @@ public sealed class CartDbContext : DbContext
     }
 
     public DbSet<ShoppingCart> Carts => Set<ShoppingCart>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -44,6 +45,15 @@ public sealed class CartDbContext : DbContext
 
                 item.Ignore(i => i.LineTotal);
             });
+        });
+
+        modelBuilder.Entity<IdempotencyRecord>(record =>
+        {
+            record.ToTable("idempotency_keys");
+            record.HasKey(r => r.Key);
+            record.Property(r => r.Key).HasMaxLength(255);
+            record.Property(r => r.RequestHash).IsRequired();
+            record.Property(r => r.ResponseBody).IsRequired();
         });
     }
 }
