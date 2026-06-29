@@ -9,6 +9,7 @@ services:
       - "8080:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__CartDb: "Host=postgres;Port=5432;Database=cartdb;Username=cart;Password=cart"
     depends_on:
       postgres:
         condition: service_healthy

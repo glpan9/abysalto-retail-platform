@@ -2,8 +2,11 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-# Restore first (cached unless the project file changes).
+# Restore first (cached unless a project file changes). Copy every csproj the API
+# references so the restore graph resolves.
 COPY ["src/CartService/Cart.Api/Cart.Api.csproj", "src/CartService/Cart.Api/"]
+COPY ["src/CartService/Cart.Infrastructure/Cart.Infrastructure.csproj", "src/CartService/Cart.Infrastructure/"]
+COPY ["src/CartService/Cart.Domain/Cart.Domain.csproj", "src/CartService/Cart.Domain/"]
 RUN dotnet restore "src/CartService/Cart.Api/Cart.Api.csproj"
 
 COPY . .

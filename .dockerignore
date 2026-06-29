@@ -1,0 +1,15 @@
+# Keep the build context lean and the image build deterministic.
+**/bin/
+**/obj/
+.git/
+.github/
+.config/
+.vs/
+.vscode/
+.idea/
+docs/
+*.md
+*.pdf
+CLAUDE.md
+.claude/
+tests/
