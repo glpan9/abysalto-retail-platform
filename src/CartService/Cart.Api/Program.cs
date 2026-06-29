@@ -1,5 +1,6 @@
 using Cart.Api;
 using Cart.Infrastructure;
+using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -9,6 +10,7 @@ var connectionString = builder.Configuration.GetConnectionString("CartDb")
     ?? throw new InvalidOperationException("Connection string 'CartDb' is not configured.");
 
 builder.Services.AddCartInfrastructure(connectionString);
+builder.Services.AddValidatorsFromAssemblyContaining<AddItemRequestValidator>();
 
 // "self" is tagged "live" so it counts toward liveness; untagged checks affect
 // readiness (/health) only.

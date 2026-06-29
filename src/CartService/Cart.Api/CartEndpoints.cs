@@ -32,6 +32,24 @@ public static class CartEndpoints
                 : Results.Ok(CartResponse.From(cart));
         });
 
+        // Add a product to a cart, merging on an existing product. 404 if the cart
+        // does not exist; 400 if the body is invalid (rejected by the filter
+        // before the cart is loaded).
+        carts.MapPost("/{id:guid}/items", async (Guid id, AddItemRequest request, CartDbContext db) =>
+        {
+            var cart = await db.Carts.FirstOrDefaultAsync(c => c.Id == id);
+            if (cart is null)
+            {
+                return Results.NotFound();
+            }
+
+            cart.AddItem(request.ProductId, request.Quantity, request.UnitPrice);
+            await db.SaveChangesAsync();
+
+            return Results.Ok(CartResponse.From(cart));
+        })
+        .AddEndpointFilter<ValidationFilter<AddItemRequest>>();
+
         return app;
     }
 }

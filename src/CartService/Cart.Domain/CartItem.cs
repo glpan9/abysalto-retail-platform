@@ -33,4 +33,23 @@ public sealed class CartItem
         Quantity = quantity;
         UnitPrice = unitPrice;
     }
+
+    // Merge helper for the add path: a line's quantity only grows here. Lowering a
+    // quantity is a separate operation (updating the line) and taking the line out
+    // entirely goes through the remove path.
+    internal void IncreaseQuantity(int by)
+    {
+        if (by <= 0)
+            throw new ArgumentOutOfRangeException(nameof(by), "increase must be positive.");
+
+        Quantity += by;
+    }
+
+    internal void UpdateUnitPrice(int unitPrice)
+    {
+        if (unitPrice < 0)
+            throw new ArgumentOutOfRangeException(nameof(unitPrice), "unitPrice must not be negative.");
+
+        UnitPrice = unitPrice;
+    }
 }

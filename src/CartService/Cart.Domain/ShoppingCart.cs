@@ -38,10 +38,23 @@ public sealed class ShoppingCart
         };
     }
 
-    // Appends a new line and advances the version.
+    // Adds a product to the cart. If the product is already present its quantity is
+    // merged into the existing line, which takes the latest unit price (the price
+    // the caller just saw), so the line never shows a stale price after a re-add.
+    // Otherwise a new line is created. Either way the version advances.
     public void AddItem(string productId, int quantity, int unitPrice)
     {
-        _items.Add(new CartItem(productId, quantity, unitPrice));
+        var existing = _items.FirstOrDefault(item => item.ProductId == productId);
+        if (existing is not null)
+        {
+            existing.IncreaseQuantity(quantity);
+            existing.UpdateUnitPrice(unitPrice);
+        }
+        else
+        {
+            _items.Add(new CartItem(productId, quantity, unitPrice));
+        }
+
         Version++;
     }
 }

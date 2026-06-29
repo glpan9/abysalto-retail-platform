@@ -86,8 +86,4 @@ public sealed class CartLifecycleTests
         Assert.Contains(cart.Items, i => i.ProductId == "P1" && i.Quantity == 2 && i.UnitPrice == 500);
         Assert.Contains(cart.Items, i => i.ProductId == "P2" && i.Quantity == 1 && i.UnitPrice == 300);
     }
-
-    private sealed record CartDto(Guid Id, string CustomerId, int Version, long Subtotal, List<CartItemDto> Items);
-
-    private sealed record CartItemDto(string ProductId, int Quantity, int UnitPrice, long LineTotal);
 }

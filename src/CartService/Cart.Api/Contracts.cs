@@ -5,6 +5,10 @@ namespace Cart.Api;
 // Request to open a new cart. CustomerId is taken from the request body.
 public sealed record CreateCartRequest(string CustomerId);
 
+// Request to add a product to a cart. Quantity is in whole units; UnitPrice is in
+// minor units (e.g. cents).
+public sealed record AddItemRequest(string ProductId, int Quantity, int UnitPrice);
+
 public sealed record CartItemResponse(string ProductId, int Quantity, int UnitPrice, long LineTotal);
 
 public sealed record CartResponse(
