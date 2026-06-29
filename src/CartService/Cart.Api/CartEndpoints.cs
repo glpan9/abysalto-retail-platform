@@ -50,6 +50,71 @@ public static class CartEndpoints
         })
         .AddEndpointFilter<ValidationFilter<AddItemRequest>>();
 
+        // Update a line's quantity. 404 if the cart or the line is missing; 400 if
+        // the body is invalid; 409 if the client's base version is stale.
+        carts.MapPut("/{id:guid}/items/{productId}", async (Guid id, string productId, UpdateItemRequest request, CartDbContext db) =>
+        {
+            var cart = await db.Carts.FirstOrDefaultAsync(c => c.Id == id);
+            if (cart is null)
+            {
+                return Results.NotFound();
+            }
+
+            if (!cart.UpdateItemQuantity(productId, request.Quantity))
+            {
+                return Results.NotFound();
+            }
+
+            // Enforce optimistic concurrency against the version the client last saw.
+            // The guarded carts UPDATE and the cart_items change share one implicit
+            // transaction, so a conflict rolls both back and the cart is left unchanged.
+            db.Entry(cart).Property(c => c.Version).OriginalValue = request.Version;
+
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return Results.Conflict();
+            }
+
+            return Results.Ok(CartResponse.From(cart));
+        })
+        .AddEndpointFilter<ValidationFilter<UpdateItemRequest>>();
+
+        // Remove a single line. 404 if the cart or the line is missing.
+        carts.MapDelete("/{id:guid}/items/{productId}", async (Guid id, string productId, CartDbContext db) =>
+        {
+            var cart = await db.Carts.FirstOrDefaultAsync(c => c.Id == id);
+            if (cart is null)
+            {
+                return Results.NotFound();
+            }
+
+            if (!cart.RemoveItem(productId))
+            {
+                return Results.NotFound();
+            }
+
+            await db.SaveChangesAsync();
+            return Results.Ok(CartResponse.From(cart));
+        });
+
+        // Clear all lines. 404 if the cart is missing.
+        carts.MapDelete("/{id:guid}/items", async (Guid id, CartDbContext db) =>
+        {
+            var cart = await db.Carts.FirstOrDefaultAsync(c => c.Id == id);
+            if (cart is null)
+            {
+                return Results.NotFound();
+            }
+
+            cart.Clear();
+            await db.SaveChangesAsync();
+            return Results.Ok(CartResponse.From(cart));
+        });
+
         return app;
     }
 }

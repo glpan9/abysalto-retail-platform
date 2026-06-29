@@ -57,4 +57,47 @@ public sealed class ShoppingCart
 
         Version++;
     }
+
+    // Sets the quantity of an existing line. Returns false if the product is not
+    // in the cart, so the caller can answer 404. Quantity stays positive; taking a
+    // line out entirely is the remove path's job.
+    public bool UpdateItemQuantity(string productId, int quantity)
+    {
+        var line = _items.FirstOrDefault(item => item.ProductId == productId);
+        if (line is null)
+        {
+            return false;
+        }
+
+        line.SetQuantity(quantity);
+        Version++;
+        return true;
+    }
+
+    // Removes a line. Returns false if the product is not in the cart.
+    public bool RemoveItem(string productId)
+    {
+        var line = _items.FirstOrDefault(item => item.ProductId == productId);
+        if (line is null)
+        {
+            return false;
+        }
+
+        _items.Remove(line);
+        Version++;
+        return true;
+    }
+
+    // Empties the cart. A no-op on an already-empty cart, so the version only moves
+    // on a real change.
+    public void Clear()
+    {
+        if (_items.Count == 0)
+        {
+            return;
+        }
+
+        _items.Clear();
+        Version++;
+    }
 }

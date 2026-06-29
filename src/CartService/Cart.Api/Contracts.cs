@@ -9,6 +9,10 @@ public sealed record CreateCartRequest(string CustomerId);
 // minor units (e.g. cents).
 public sealed record AddItemRequest(string ProductId, int Quantity, int UnitPrice);
 
+// Request to set a line's quantity. Version is the client's last-known cart version,
+// used for optimistic concurrency.
+public sealed record UpdateItemRequest(int Quantity, int Version);
+
 public sealed record CartItemResponse(string ProductId, int Quantity, int UnitPrice, long LineTotal);
 
 public sealed record CartResponse(

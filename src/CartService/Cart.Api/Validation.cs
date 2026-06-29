@@ -16,6 +16,16 @@ public sealed class AddItemRequestValidator : AbstractValidator<AddItemRequest>
     }
 }
 
+public sealed class UpdateItemRequestValidator : AbstractValidator<UpdateItemRequest>
+{
+    public UpdateItemRequestValidator()
+    {
+        // Quantity zero is a remove, not an update, so it is rejected here.
+        RuleFor(x => x.Quantity).GreaterThan(0);
+        RuleFor(x => x.Version).GreaterThanOrEqualTo(0);
+    }
+}
+
 // Runs the registered validator for the endpoint's body argument and turns a
 // failure into a 400 with the standard validation-problem payload, before the
 // handler (and the database) are touched.

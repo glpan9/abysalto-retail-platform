@@ -52,4 +52,12 @@ public sealed class CartItem
 
         UnitPrice = unitPrice;
     }
+
+    internal void SetQuantity(int quantity)
+    {
+        if (quantity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(quantity), "quantity must be a positive integer.");
+
+        Quantity = quantity;
+    }
 }
