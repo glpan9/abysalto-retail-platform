@@ -11,6 +11,7 @@ public sealed class CartDbContext : DbContext
 
     public DbSet<ShoppingCart> Carts => Set<ShoppingCart>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -54,6 +55,16 @@ public sealed class CartDbContext : DbContext
             record.Property(r => r.Key).HasMaxLength(255);
             record.Property(r => r.RequestHash).IsRequired();
             record.Property(r => r.ResponseBody).IsRequired();
+        });
+
+        modelBuilder.Entity<OutboxMessage>(message =>
+        {
+            message.ToTable("outbox_messages");
+            message.HasKey(m => m.MessageId);
+            message.Property(m => m.Type).IsRequired();
+            message.Property(m => m.Payload).IsRequired();
+            // The relay scans for unprocessed rows.
+            message.HasIndex(m => m.ProcessedAt);
         });
     }
 }

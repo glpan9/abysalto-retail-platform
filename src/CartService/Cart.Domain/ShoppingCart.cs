@@ -100,4 +100,18 @@ public sealed class ShoppingCart
         _items.Clear();
         Version++;
     }
+
+    // Marks the cart checked out and locks it against further changes. The endpoint
+    // turns an empty cart and a re-checkout into 400/409 before reaching here; these
+    // guards keep the invariant intact if the aggregate is used directly.
+    public void Checkout()
+    {
+        if (Status == CartStatus.CheckedOut)
+            throw new InvalidOperationException("cart is already checked out.");
+        if (_items.Count == 0)
+            throw new InvalidOperationException("cannot check out an empty cart.");
+
+        Status = CartStatus.CheckedOut;
+        Version++;
+    }
 }

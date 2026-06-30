@@ -74,6 +74,11 @@ public static class CartEndpoints
                 return Results.NotFound();
             }
 
+            if (cart.Status == CartStatus.CheckedOut)
+            {
+                return Results.Conflict();
+            }
+
             cart.AddItem(request.ProductId, request.Quantity, request.UnitPrice);
 
             if (hasKey)
@@ -113,6 +118,11 @@ public static class CartEndpoints
                 return Results.NotFound();
             }
 
+            if (cart.Status == CartStatus.CheckedOut)
+            {
+                return Results.Conflict();
+            }
+
             if (!cart.UpdateItemQuantity(productId, request.Quantity))
             {
                 return Results.NotFound();
@@ -145,6 +155,11 @@ public static class CartEndpoints
                 return Results.NotFound();
             }
 
+            if (cart.Status == CartStatus.CheckedOut)
+            {
+                return Results.Conflict();
+            }
+
             if (!cart.RemoveItem(productId))
             {
                 return Results.NotFound();
@@ -163,8 +178,52 @@ public static class CartEndpoints
                 return Results.NotFound();
             }
 
+            if (cart.Status == CartStatus.CheckedOut)
+            {
+                return Results.Conflict();
+            }
+
             cart.Clear();
             await db.SaveChangesAsync();
+            return Results.Ok(CartResponse.From(cart));
+        });
+
+        // Check out a cart: lock it and record a CartCheckedOut event in the outbox,
+        // in the same transaction as the state change. 404 if the cart is missing,
+        // 409 if it is already checked out, 400 if it is empty.
+        carts.MapPost("/{id:guid}/checkout", async (Guid id, CartDbContext db) =>
+        {
+            var cart = await db.Carts.FirstOrDefaultAsync(c => c.Id == id);
+            if (cart is null)
+            {
+                return Results.NotFound();
+            }
+
+            if (cart.Status == CartStatus.CheckedOut)
+            {
+                return Results.Conflict();
+            }
+
+            if (cart.Items.Count == 0)
+            {
+                return Results.BadRequest("Cannot check out an empty cart.");
+            }
+
+            cart.Checkout();
+
+            var checkedOut = new CartCheckedOut(
+                MessageId: Guid.NewGuid(),
+                CorrelationId: cart.Id,
+                CartId: cart.Id,
+                CustomerId: cart.CustomerId,
+                Lines: cart.Items.Select(i => new CheckedOutLine(i.ProductId, i.Quantity, i.UnitPrice)).ToList());
+
+            var payload = JsonSerializer.Serialize(checkedOut, JsonOptions);
+            db.OutboxMessages.Add(new OutboxMessage(
+                checkedOut.MessageId, checkedOut.CorrelationId, nameof(CartCheckedOut), payload));
+
+            await db.SaveChangesAsync();
+
             return Results.Ok(CartResponse.From(cart));
         });
 
