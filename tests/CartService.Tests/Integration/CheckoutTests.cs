@@ -7,8 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CartService.Tests.Integration;
 
-// Group G (checkout + outbox, chunk 5a): the checkout transition, the cart lock,
-// and the transactional outbox row. The broker and consumer arrive in 5b.
+// Group G: checkout and the transactional outbox. The checkout transition, the cart
+// lock, and the CartCheckedOut row are written in one transaction, so the event and
+// the state change commit together or not at all.
 [Collection(CartApiCollection.Name)]
 public sealed class CheckoutTests
 {
@@ -79,10 +80,12 @@ public sealed class CheckoutTests
 
         var add = await Client.PostAsJsonAsync($"/carts/{cartId}/items", new { productId = "P2", quantity = 1, unitPrice = 50 });
         var update = await Client.PutAsJsonAsync($"/carts/{cartId}/items/P1", new { quantity = 5, version = 2 });
+        var remove = await Client.DeleteAsync($"/carts/{cartId}/items/P1");
         var clear = await Client.DeleteAsync($"/carts/{cartId}/items");
 
         Assert.Equal(HttpStatusCode.Conflict, add.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, update.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, remove.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, clear.StatusCode);
     }
 

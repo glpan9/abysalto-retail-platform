@@ -83,6 +83,26 @@ public sealed class IdempotencyTests
         Assert.Equal(1, cart.Version);
     }
 
+    // E5: two concurrent adds with the same key and body -> the item is applied once
+    // and both callers get 200 (the unique-key race is caught and replayed, not a 500).
+    [Fact]
+    public async Task E5_concurrent_same_key_same_body_applied_once()
+    {
+        var cartId = await Client.CreateCartAsync();
+        var key = Guid.NewGuid().ToString();
+
+        var first = AddWithKey(cartId, "P1", 2, 500, key);
+        var second = AddWithKey(cartId, "P1", 2, 500, key);
+        var responses = await Task.WhenAll(first, second);
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+
+        var cart = await Client.GetCartAsync(cartId);
+        var line = Assert.Single(cart!.Items);
+        Assert.Equal(2, line.Quantity);
+        Assert.Equal(1, cart.Version);
+    }
+
     private async Task<HttpResponseMessage> AddWithKey(
         Guid cartId, string productId, int quantity, int unitPrice, string? key)
     {

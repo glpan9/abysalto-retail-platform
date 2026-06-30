@@ -129,18 +129,11 @@ public static class CartEndpoints
             }
 
             // Enforce optimistic concurrency against the version the client last saw.
-            // The guarded carts UPDATE and the cart_items change share one implicit
-            // transaction, so a conflict rolls both back and the cart is left unchanged.
+            // A stale version makes the guarded carts UPDATE match zero rows; the global
+            // handler turns that conflict into a 409. The carts UPDATE and the cart_items
+            // change share one transaction, so a conflict rolls both back, unchanged.
             db.Entry(cart).Property(c => c.Version).OriginalValue = request.Version;
-
-            try
-            {
-                await db.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return Results.Conflict();
-            }
+            await db.SaveChangesAsync();
 
             return Results.Ok(CartResponse.From(cart));
         })

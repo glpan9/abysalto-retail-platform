@@ -12,6 +12,10 @@ var connectionString = builder.Configuration.GetConnectionString("CartDb")
 builder.Services.AddCartInfrastructure(connectionString);
 builder.Services.AddValidatorsFromAssemblyContaining<AddItemRequestValidator>();
 
+// Map a lost optimistic-concurrency race to a 409 uniformly, on every mutation path.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
+
 // Messaging is wired only when a broker is configured (docker compose sets this).
 // Without it, checkout still records the outbox row; only the relay stays idle.
 var rabbitHost = builder.Configuration["RabbitMq:Host"];
@@ -28,6 +32,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<CartDbContext>("database");
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 // Apply migrations on startup so a fresh `docker compose up` and the integration
 // tests' throwaway Postgres both come up with the schema already in place.
