@@ -1,4 +1,4 @@
-# AI assistant / tooling artifacts (kept out of the shared history)
+# Local developer tooling
 CLAUDE.md
 .claude/
 .cursor/
@@ -29,8 +29,6 @@ obj/
 scratchpad/
 *.local
 
-# Local working spec (our ATDD reference, deliberately not part of the submission)
+# Local working files
 docs/cart-acceptance-spec.md
-
-# Assignment brief (kept locally, not part of the submitted history)
 Abysalto-Tehnički zadatak.pdf

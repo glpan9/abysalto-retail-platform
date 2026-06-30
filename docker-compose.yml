@@ -1,5 +1,6 @@
-# Local stack for the cart service. Postgres and RabbitMQ are declared now so the
-# walking skeleton brings up the full infra; the app wires into them in later steps.
+# Local stack for the cart service: the API plus the Postgres it persists to and the
+# RabbitMQ it publishes checkout events to. The API waits for both to be healthy,
+# applies migrations on startup, and listens on 8080.
 services:
   cart-api:
     build:

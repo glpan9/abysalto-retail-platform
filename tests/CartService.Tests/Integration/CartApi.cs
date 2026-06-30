@@ -2,8 +2,8 @@ using System.Net.Http.Json;
 
 namespace CartService.Tests.Integration;
 
-// Small typed helpers over the cart endpoints, for arranging state in tests that
-// exercise a later step. Tests that need malformed bodies post raw objects directly.
+// Small typed helpers over the cart endpoints, for arranging cart state in tests.
+// Tests that need malformed bodies post raw objects directly.
 internal static class CartApi
 {
     public static async Task<Guid> CreateCartAsync(this HttpClient client, string customerId = "cust")
