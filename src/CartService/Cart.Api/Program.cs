@@ -20,10 +20,12 @@ if (!string.IsNullOrWhiteSpace(rabbitHost))
     builder.Services.AddCartMessaging(rabbitHost);
 }
 
-// "self" is tagged "live" so it counts toward liveness; untagged checks affect
-// readiness (/health) only.
+// "self" is tagged "live" so it counts toward liveness; the database check is
+// untagged, so it affects readiness (/health) only. MassTransit adds its bus check
+// the same way when messaging is configured.
 builder.Services.AddHealthChecks()
-    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"]);
+    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"])
+    .AddDbContextCheck<CartDbContext>("database");
 
 var app = builder.Build();
 

@@ -16,10 +16,12 @@ namespace CartService.Tests.Integration;
 public sealed class CartApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _connectionString;
+    private readonly Action<IServiceCollection>? _configureServices;
 
-    public CartApiFactory(string connectionString)
+    public CartApiFactory(string connectionString, Action<IServiceCollection>? configureServices = null)
     {
         _connectionString = connectionString;
+        _configureServices = configureServices;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -30,6 +32,7 @@ public sealed class CartApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<CartDbContext>>();
             services.RemoveAll<DbContextOptions>();
             services.AddDbContext<CartDbContext>(options => options.UseNpgsql(_connectionString));
+            _configureServices?.Invoke(services);
         });
     }
 }

@@ -17,4 +17,6 @@ jobs:
         run: dotnet restore CartService.sln
       - name: Build
         run: dotnet build CartService.sln --configuration Release --no-restore
-      # A test step is added once the test project lands.
+      # The GitHub-hosted runner has Docker, so Testcontainers can start Postgres.
+      - name: Test
+        run: dotnet test CartService.sln --configuration Release --no-restore

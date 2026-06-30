@@ -17,6 +17,8 @@ public sealed class CartApiFixture : IAsyncLifetime
 
     public HttpClient Client { get; private set; } = default!;
 
+    public string ConnectionString => _postgres.GetConnectionString();
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
