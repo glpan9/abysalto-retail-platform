@@ -12,6 +12,14 @@ var connectionString = builder.Configuration.GetConnectionString("CartDb")
 builder.Services.AddCartInfrastructure(connectionString);
 builder.Services.AddValidatorsFromAssemblyContaining<AddItemRequestValidator>();
 
+// Messaging is wired only when a broker is configured (docker compose sets this).
+// Without it, checkout still records the outbox row; only the relay stays idle.
+var rabbitHost = builder.Configuration["RabbitMq:Host"];
+if (!string.IsNullOrWhiteSpace(rabbitHost))
+{
+    builder.Services.AddCartMessaging(rabbitHost);
+}
+
 // "self" is tagged "live" so it counts toward liveness; untagged checks affect
 // readiness (/health) only.
 builder.Services.AddHealthChecks()

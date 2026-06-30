@@ -10,6 +10,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__CartDb: "Host=postgres;Port=5432;Database=cartdb;Username=cart;Password=cart"
+      RabbitMq__Host: "rabbitmq"
     depends_on:
       postgres:
         condition: service_healthy
